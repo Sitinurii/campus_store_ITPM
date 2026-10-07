@@ -123,7 +123,7 @@ button {
     margin-bottom: 42px;
     padding: 42px 48px;
     border-radius: 4px;
-    background: #004741;
+    background: #77A8A8;
 }
 
 .category-intro::after {
@@ -146,7 +146,7 @@ button {
 
 .category-eyebrow {
     margin-bottom: 16px;
-    color: #b8d8d3;
+    color: #004741;
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 2px;
@@ -154,12 +154,12 @@ button {
 
 .category-eyebrow span {
     margin: 0 7px;
-    color: #8fbab4;
+    color: #315f5d;
 }
 
 .category-intro h1 {
     margin: 0;
-    color: #fff;
+    color: #004741;
     font-size: clamp(34px, 4.5vw, 54px);
     font-weight: 600;
     letter-spacing: -1.7px;
@@ -167,7 +167,7 @@ button {
 }
 
 .category-intro h1 em {
-    color: #b8d8d3;
+    color: #174f4d;
     font-family: Georgia, "Times New Roman", serif;
     font-weight: normal;
 }
@@ -178,7 +178,7 @@ button {
 
 .category-intro-note p {
     margin-bottom: 20px;
-    color: #e0eeeb;
+    color: #174f4d;
     font-size: 14px;
     line-height: 1.75;
 }
@@ -188,8 +188,8 @@ button {
     align-items: center;
     gap: 12px;
     padding: 11px 15px;
-    border: 1px solid #b8d8d3;
-    color: #fff;
+    border: 1px solid #004741;
+    color: #004741;
     font-size: 13px;
     font-weight: bold;
     text-decoration: none;
@@ -197,8 +197,8 @@ button {
 }
 
 .category-intro-note a:hover {
-    background: #fff;
-    color: #004741;
+    background: #004741;
+    color: #fff;
 }
 
 .category-summary {
@@ -248,7 +248,7 @@ button {
 .category-card:hover,
 .category-card:focus-visible {
     transform: translateY(-4px);
-    border-color: #004741;
+    border-color: #77A8A8;
     box-shadow: 0 12px 28px rgba(0, 71, 65, 0.12);
     outline: none;
 }
@@ -295,24 +295,9 @@ button {
     justify-content: center;
     transform: translateX(-50%);
     border-radius: 50%;
-    background: #e3efed;
+    background: #77A8A8;
     color: #004741;
     transition: transform 0.25s ease, background-color 0.25s ease;
-}
-
-.category-card:nth-child(4n + 2) .category-card-symbol {
-    background: #d5e7e4;
-    color: #004741;
-}
-
-.category-card:nth-child(4n + 3) .category-card-symbol {
-    background: #c7dfdb;
-    color: #004741;
-}
-
-.category-card:nth-child(4n + 4) .category-card-symbol {
-    background: #eaf3f1;
-    color: #004741;
 }
 
 .category-card:hover .category-card-symbol,
