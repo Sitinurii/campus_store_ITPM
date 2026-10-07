@@ -63,78 +63,24 @@ if (isset($_POST['login'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Campus Store</title>
 
+    <link rel="stylesheet" href="style.css">
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f5f5f5;
-            color: #222;
-        }
-
-        header {
-            background: white;
-            padding: 20px 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid #ddd;
-        }
-
-        .logo {
-            font-size: 22px;
-            font-weight: bold;
-        }
-
-        nav {
-            display: flex;
-            gap: 30px;
-        }
-
-        nav a {
-            text-decoration: none;
-            color: #222;
-            font-size: 14px;
-        }
-
-        nav a:hover {
-            text-decoration: underline;
-        }
-
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .header-right input {
-            padding: 9px 12px;
-            border: 1px solid #ccc;
-            width: 180px;
-        }
-
-        .header-right a {
-            text-decoration: none;
-            font-size: 20px;
-            color: #222;
-        }
-
         .login-section {
             min-height: 70vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 50px 20px;
+            padding: 60px 20px;
+            background: #f3f6fa;
         }
 
         .login-box {
-            background: white;
-            width: 400px;
+            background: #ffffff;
+            width: min(100%, 420px);
             padding: 40px;
             border: 1px solid #ddd;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
         }
 
         .login-box h1 {
@@ -142,12 +88,14 @@ if (isset($_POST['login'])) {
             margin-bottom: 10px;
             text-align: center;
             font-size: 28px;
+            letter-spacing: 1px;
         }
 
         .login-box .description {
             text-align: center;
             color: #666;
             margin-bottom: 30px;
+            font-size: 14px;
         }
 
         .form-group {
@@ -158,6 +106,7 @@ if (isset($_POST['login'])) {
             display: block;
             margin-bottom: 8px;
             font-weight: bold;
+            font-size: 14px;
         }
 
         .form-group input {
@@ -165,6 +114,9 @@ if (isset($_POST['login'])) {
             padding: 12px;
             border: 1px solid #ccc;
             font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+            border-radius: 4px;
         }
 
         .form-group input:focus {
@@ -174,32 +126,32 @@ if (isset($_POST['login'])) {
 
         .btn-login {
             width: 100%;
-            padding: 13px;
-            background: #222;
-            color: white;
+            display: block;
+            text-align: center;
+            padding: 12px;
             border: none;
             cursor: pointer;
             font-size: 14px;
             font-weight: bold;
-        }
-
-        .btn-login:hover {
-            background: #444;
+            box-sizing: border-box;
         }
 
         .pesan {
             background: #f8d7da;
             color: #842029;
-            padding: 10px;
+            padding: 12px;
             margin-bottom: 20px;
             text-align: center;
             font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #f5c2c7;
         }
 
         .register {
             text-align: center;
             margin-top: 25px;
             font-size: 14px;
+            color: #555;
         }
 
         .register a {
@@ -212,27 +164,9 @@ if (isset($_POST['login'])) {
             text-decoration: underline;
         }
 
-        footer {
-            background: white;
-            border-top: 1px solid #ddd;
-            text-align: center;
-            padding: 20px;
-            font-size: 14px;
-        }
-
-        @media (max-width: 800px) {
-            header {
-                padding: 20px;
-                flex-direction: column;
-                gap: 20px;
-            }
-
-            nav {
-                gap: 15px;
-            }
-
-            .header-right input {
-                width: 150px;
+        @media (max-width: 480px) {
+            .login-box {
+                padding: 30px 20px;
             }
         }
     </style>
@@ -241,88 +175,76 @@ if (isset($_POST['login'])) {
 <body>
 
 <header>
-
     <div class="logo">CAMPUS STORE</div>
 
     <nav>
         <a href="index.php">BERANDA</a>
         <a href="produk.php">PRODUK</a>
-        <a href="#">KATEGORI</a>
-        <a href="#">TENTANG</a>
+        <a href="index.php#kategori">KATEGORI</a>
+        <a href="index.php#tentang">TENTANG</a>
     </nav>
 
     <div class="header-right">
-        <input type="text" placeholder="Cari produk...">
+        <form class="header-search" action="produk.php" method="get" role="search">
+            <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
+            <button type="submit">Cari</button>
+        </form>
         <a href="keranjang.php">🛒</a>
-        <a href="login.php">👤</a>
+        <a href="login.php" aria-label="Masuk">👤</a>
     </div>
-
 </header>
 
-
 <section class="login-section">
-
     <div class="login-box">
-
         <h1>LOGIN</h1>
-
         <p class="description">
             Masuk ke akun Campus Store kamu
         </p>
 
         <?php if ($pesan != ""): ?>
-
             <div class="pesan">
                 <?php echo $pesan; ?>
             </div>
-
         <?php endif; ?>
 
-
         <form method="post">
-
             <div class="form-group">
-                <label>Email</label>
-                <input 
-                    type="email" 
-                    name="email" 
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
                     placeholder="Masukkan email"
                     required
                 >
             </div>
 
-
             <div class="form-group">
-                <label>Password</label>
-                <input 
-                    type="password" 
-                    name="password" 
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
                     placeholder="Masukkan password"
                     required
                 >
             </div>
 
-
-            <button 
-                type="submit" 
-                name="login" 
-                class="btn-login"
+            <button
+                type="submit"
+                name="login"
+                class="btn btn-login"
             >
                 LOGIN
             </button>
-
         </form>
-
 
         <div class="register">
             Belum punya akun?
             <a href="register.php">DAFTAR SEKARANG</a>
         </div>
-
     </div>
-
 </section>
-
 
 <footer>
     <p>© 2026 Campus Store</p>
