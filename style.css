@@ -109,7 +109,7 @@ button {
     min-height: 70vh;
     margin: 0 auto;
     padding: 56px 60px 80px;
-    background: #fbfaf7;
+    background: #f3f7f6;
 }
 
 .category-intro {
@@ -123,7 +123,7 @@ button {
     margin-bottom: 42px;
     padding: 42px 48px;
     border-radius: 4px;
-    background: #e9eee6;
+    background: #004741;
 }
 
 .category-intro::after {
@@ -132,9 +132,9 @@ button {
     right: 80px;
     width: 350px;
     height: 350px;
-    border: 1px solid rgba(72, 92, 69, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 50%;
-    box-shadow: 0 0 0 28px rgba(72, 92, 69, 0.035), 0 0 0 58px rgba(72, 92, 69, 0.025);
+    box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.04), 0 0 0 58px rgba(255, 255, 255, 0.025);
     content: "";
 }
 
@@ -146,7 +146,7 @@ button {
 
 .category-eyebrow {
     margin-bottom: 16px;
-    color: #677562;
+    color: #b8d8d3;
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 2px;
@@ -154,12 +154,12 @@ button {
 
 .category-eyebrow span {
     margin: 0 7px;
-    color: #a6afa0;
+    color: #8fbab4;
 }
 
 .category-intro h1 {
     margin: 0;
-    color: #29372d;
+    color: #fff;
     font-size: clamp(34px, 4.5vw, 54px);
     font-weight: 600;
     letter-spacing: -1.7px;
@@ -167,7 +167,7 @@ button {
 }
 
 .category-intro h1 em {
-    color: #71806a;
+    color: #b8d8d3;
     font-family: Georgia, "Times New Roman", serif;
     font-weight: normal;
 }
@@ -178,7 +178,7 @@ button {
 
 .category-intro-note p {
     margin-bottom: 20px;
-    color: #5f695b;
+    color: #e0eeeb;
     font-size: 14px;
     line-height: 1.75;
 }
@@ -188,8 +188,8 @@ button {
     align-items: center;
     gap: 12px;
     padding: 11px 15px;
-    border: 1px solid #52634d;
-    color: #354431;
+    border: 1px solid #b8d8d3;
+    color: #fff;
     font-size: 13px;
     font-weight: bold;
     text-decoration: none;
@@ -197,8 +197,8 @@ button {
 }
 
 .category-intro-note a:hover {
-    background: #52634d;
-    color: #fff;
+    background: #fff;
+    color: #004741;
 }
 
 .category-summary {
@@ -211,17 +211,17 @@ button {
 
 .category-summary h2 {
     margin: 0;
-    color: #29372d;
+    color: #004741;
     font-size: 22px;
 }
 
 .category-summary p {
-    color: #7b8077;
+    color: #647b77;
     font-size: 13px;
 }
 
 .category-summary p span {
-    color: #52634d;
+    color: #004741;
     font-weight: bold;
 }
 
@@ -238,9 +238,9 @@ button {
     flex-direction: column;
     overflow: hidden;
     padding: 20px;
-    border: 1px solid #e9e6de;
+    border: 1px solid #d9e5e3;
     background: #fff;
-    color: #29372d;
+    color: #123c38;
     text-decoration: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -248,15 +248,15 @@ button {
 .category-card:hover,
 .category-card:focus-visible {
     transform: translateY(-4px);
-    border-color: #bdc7b7;
-    box-shadow: 0 12px 28px rgba(49, 64, 46, 0.1);
+    border-color: #004741;
+    box-shadow: 0 12px 28px rgba(0, 71, 65, 0.12);
     outline: none;
 }
 
 .category-card-index {
     position: relative;
     z-index: 1;
-    color: #737d6d;
+    color: #52736f;
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 1px;
@@ -273,13 +273,13 @@ button {
 }
 
 .category-card-title {
-    color: #29372d;
+    color: #004741;
     font-size: 21px;
     font-weight: bold;
 }
 
 .category-card-description {
-    color: #7b8077;
+    color: #647b77;
     font-size: 12px;
     line-height: 1.5;
 }
@@ -295,24 +295,24 @@ button {
     justify-content: center;
     transform: translateX(-50%);
     border-radius: 50%;
-    background: #eef2eb;
-    color: #596b55;
+    background: #e3efed;
+    color: #004741;
     transition: transform 0.25s ease, background-color 0.25s ease;
 }
 
 .category-card:nth-child(4n + 2) .category-card-symbol {
-    background: #f4eee6;
-    color: #927451;
+    background: #d5e7e4;
+    color: #004741;
 }
 
 .category-card:nth-child(4n + 3) .category-card-symbol {
-    background: #eaf0ef;
-    color: #547371;
+    background: #c7dfdb;
+    color: #004741;
 }
 
 .category-card:nth-child(4n + 4) .category-card-symbol {
-    background: #f0edf2;
-    color: #76647f;
+    background: #eaf3f1;
+    color: #004741;
 }
 
 .category-card:hover .category-card-symbol,
@@ -334,7 +334,7 @@ button {
     position: absolute;
     right: 20px;
     bottom: 20px;
-    color: #667460;
+    color: #004741;
     font-size: 19px;
     transition: transform 0.2s ease;
 }
