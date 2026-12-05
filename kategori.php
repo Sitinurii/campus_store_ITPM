@@ -1,130 +1,337 @@
+
 <?php
-require_once __DIR__ . '/koneksi.php';
+require_once 'koneksi.php';
 
-$kategori_result = $koneksi->query("SELECT id_kategori, nama_kategori FROM kategori ORDER BY nama_kategori");
-$kategori_list = [];
+// Mengambil semua kategori
+$queryKategori = mysqli_query(
+    $koneksi,
+    "SELECT * FROM kategori ORDER BY nama_kategori ASC"
+);
 
-if (!$kategori_result) {
-    http_response_code(500);
-    exit('Gagal memuat kategori: ' . htmlspecialchars($koneksi->error, ENT_QUOTES, 'UTF-8'));
+// Mengecek kategori yang dipilih
+$id_kategori = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+
+// Mengambil nama kategori yang dipilih
+$kategoriDipilih = null;
+
+if ($id_kategori > 0) {
+    $stmtKategori = mysqli_prepare(
+        $koneksi,
+        "SELECT * FROM kategori WHERE id_kategori = ?"
+    );
+
+    mysqli_stmt_bind_param($stmtKategori, "i", $id_kategori);
+    mysqli_stmt_execute($stmtKategori);
+
+    $hasilKategori = mysqli_stmt_get_result($stmtKategori);
+    $kategoriDipilih = mysqli_fetch_assoc($hasilKategori);
+
+    mysqli_stmt_close($stmtKategori);
+
+    // Jika kategori tidak ditemukan, tampilkan semua produk
+    if (!$kategoriDipilih) {
+        $id_kategori = 0;
+    }
 }
 
-while ($row = $kategori_result->fetch_assoc()) {
-    $kategori_list[] = $row;
+// Mengambil produk sesuai kategori
+if ($id_kategori > 0) {
+    $stmtProduk = mysqli_prepare(
+        $koneksi,
+        "SELECT * FROM produk
+         WHERE id_kategori = ?
+         ORDER BY id_produk DESC"
+    );
+
+    mysqli_stmt_bind_param($stmtProduk, "i", $id_kategori);
+} else {
+    $stmtProduk = mysqli_prepare(
+        $koneksi,
+        "SELECT * FROM produk
+         ORDER BY id_produk DESC"
+    );
 }
 
-if (empty($kategori_list)) {
-    $kategori_list = [
-        ['nama_kategori' => 'Jaket'],
-        ['nama_kategori' => 'Kaos'],
-        ['nama_kategori' => 'Tas'],
-        ['nama_kategori' => 'Topi']
-    ];
-}
-
-$ikon_kategori = [
-    'jaket' => 'jacket',
-    'kaos' => 'shirt',
-    'tas' => 'bag',
-    'topi' => 'cap'
-];
-
-$deskripsi_kategori = [
-    'jaket' => 'Hangat dan berkarakter',
-    'kaos' => 'Nyaman untuk setiap hari',
-    'tas' => 'Teman untuk aktivitas kampus',
-    'topi' => 'Aksesori khas kampus'
-];
+mysqli_stmt_execute($stmtProduk);
+$queryProduk = mysqli_stmt_get_result($stmtProduk);
+$jumlahProduk = mysqli_num_rows($queryProduk);
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kategori - Kampus Store</title>
+
+    <title>Kategori - Campus Store</title>
+
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        .kategori-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 40px auto;
+        }
+
+        .kategori-header {
+            margin-bottom: 30px;
+        }
+
+        .kategori-header h1 {
+            color: #004741;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .kategori-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 25px 0 35px;
+        }
+
+        .kategori-item {
+            padding: 11px 22px;
+            background: #f0f5f3;
+            color: #004741;
+            text-decoration: none;
+            border-radius: 25px;
+            border: 1px solid #dce8e3;
+            transition: 0.3s;
+        }
+
+        .kategori-item:hover,
+        .kategori-item.aktif {
+            background: #004741;
+            color: white;
+        }
+
+        .kategori-judul {
+            color: #004741;
+            margin-bottom: 8px;
+            font-size: 25px;
+        }
+
+        .kategori-jumlah {
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .kategori-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 25px;
+    align-items: start;
+}
+
+        .kategori-card {
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+            transition: 0.3s;
+        }
+
+        .kategori-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .kategori-card img {
+            width: 100%;
+            height: 230px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .kategori-info {
+            padding: 18px;
+        }
+
+        .kategori-info h3 {
+            color: #004741;
+            margin: 0 0 10px;
+        }
+
+        .kategori-harga {
+            color: #004741;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .kategori-stok {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .kategori-tombol {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 17px;
+            background: #004741;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        .kategori-kosong {
+            padding: 35px;
+            background: #f5f5f5;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .kategori-header h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
 <header>
-    <div class="logo">CAMPUS STORE</div>
-
     <nav>
-        <a href="index.php">BERANDA</a>
-        <a href="produk.php">PRODUK</a>
-        <a href="kategori.php">KATEGORI</a>
-        <a href="index.php#tentang">TENTANG</a>
+        <a href="index.php">CAMPUS STORE</a>
+        <a href="index.php">Beranda</a>
+        <a href="produk.php">Produk</a>
+        <a href="kategori.php">Kategori</a>
+        <a href="keranjang.php">Keranjang</a>
+        <a href="login.php">Login</a>
     </nav>
-
-    <div class="header-right">
-        <form class="header-search" action="produk.php" method="get" role="search">
-            <input type="search" name="q" placeholder="Cari produk..." aria-label="Cari produk">
-            <button type="submit">Cari</button>
-        </form>
-        <a href="keranjang.php" aria-label="Keranjang">🛒</a>
-        <a href="login.php" aria-label="Masuk">👤</a>
-    </div>
 </header>
 
-<main class="section category-page">
-    <section class="category-intro">
-        <div class="category-intro-title">
-            <p class="category-eyebrow">CAMPUS STORE <span>/</span> KOLEKSI</p>
-            <h1>Merchandise untuk<br><em>cerita kampusmu.</em></h1>
-        </div>
-        <div class="category-intro-note">
-            <p>Pilihan merchandise resmi untuk menemani keseharian dan merayakan kebanggaanmu sebagai bagian dari kampus.</p>
-            <a href="produk.php">Lihat semua produk <span aria-hidden="true">&rarr;</span></a>
-        </div>
+<main class="kategori-container">
+
+    <section class="kategori-header">
+        <h1>Jelajahi Kategori Produk</h1>
+        <p>
+            Temukan berbagai merchandise kampus berdasarkan kategori
+            yang kamu inginkan.
+        </p>
     </section>
 
-    <div class="category-summary">
-        <h2>Pilih kategori</h2>
-        <p><span><?php echo str_pad((string) count($kategori_list), 2, '0', STR_PAD_LEFT); ?></span> koleksi</p>
-    </div>
+    <!-- Daftar kategori -->
+    <section class="kategori-list">
 
-    <div class="category-grid">
-        <?php foreach ($kategori_list as $index => $kategori): ?>
-            <?php $nama_kategori = $kategori['nama_kategori']; ?>
-            <?php $jenis_ikon = $ikon_kategori[strtolower(trim($nama_kategori))] ?? 'other'; ?>
-            <?php $deskripsi = $deskripsi_kategori[strtolower(trim($nama_kategori))] ?? 'Pilihan merchandise resmi kampus'; ?>
-            <a class="category-card" href="produk.php?kategori=<?php echo urlencode($nama_kategori); ?>">
-                <span class="category-card-index"><?php echo str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT); ?></span>
-                <span class="category-card-copy">
-                    <span class="category-card-title"><?php echo htmlspecialchars($nama_kategori, ENT_QUOTES, 'UTF-8'); ?></span>
-                    <span class="category-card-description"><?php echo htmlspecialchars($deskripsi, ENT_QUOTES, 'UTF-8'); ?></span>
-                </span>
-                <span class="category-card-symbol" aria-hidden="true">
-                    <svg class="category-icon category-icon-<?php echo htmlspecialchars($jenis_ikon, ENT_QUOTES, 'UTF-8'); ?>" viewBox="0 0 100 100" focusable="false">
-                        <?php if ($jenis_ikon === 'jacket'): ?>
-                            <path d="m35 18 15-7 15 7 20 15-11 18-10-7v43H36V44l-10 7-11-18 20-15Z"/>
-                            <path d="m42 13 8 12 8-12M50 25v34m-14-15 8 5m20-5-8 5"/>
-                        <?php elseif ($jenis_ikon === 'shirt'): ?>
-                            <path d="m34 20 16-7 16 7 19 13-10 18-11-7v43H36V44l-11 7-10-18 19-13Z"/>
-                            <path d="m41 16 9 14 9-14m-9 14v12"/>
-                        <?php elseif ($jenis_ikon === 'bag'): ?>
-                            <path d="M23 38h54l5 48H18l5-48Z"/>
-                            <path d="M35 40V29a15 15 0 0 1 30 0v11"/>
-                            <path d="M37 58h26"/>
-                        <?php elseif ($jenis_ikon === 'cap'): ?>
-                            <path d="M18 58c2-20 16-35 35-35 18 0 30 13 32 32l-31 7-36-4Z"/>
-                            <path d="M18 58c15 12 37 14 67 3 7-3 11 0 10 5-1 7-13 14-30 17-21 3-40-4-49-14-4-4-3-8 2-11Z"/>
-                            <path d="M52 25c3 7 4 15 3 24"/>
-                        <?php else: ?>
-                            <path d="M50 12 60 38l28 2-21 18 7 28-24-15-24 15 7-28-21-18 28-2 10-26Z"/>
-                        <?php endif; ?>
-                    </svg>
-                </span>
-                <span class="category-card-arrow" aria-hidden="true">&rarr;</span>
+        <a
+            href="kategori.php"
+            class="kategori-item <?php echo ($id_kategori == 0) ? 'aktif' : ''; ?>"
+        >
+            Semua Kategori
+        </a>
+
+        <?php while ($kategori = mysqli_fetch_assoc($queryKategori)) { ?>
+
+            <a
+                href="kategori.php?id=<?php echo (int) $kategori['id_kategori']; ?>"
+                class="kategori-item <?php echo ($id_kategori == $kategori['id_kategori']) ? 'aktif' : ''; ?>"
+            >
+                <?php echo htmlspecialchars($kategori['nama_kategori']); ?>
             </a>
-        <?php endforeach; ?>
-    </div>
-</main>
 
-<footer>
-    <p>© 2026 Campus Store</p>
-</footer>
+        <?php } ?>
+
+    </section>
+
+    <!-- Judul produk -->
+    <section>
+
+        <?php if ($kategoriDipilih) { ?>
+
+            <h2 class="kategori-judul">
+                <?php echo htmlspecialchars($kategoriDipilih['nama_kategori']); ?>
+            </h2>
+
+        <?php } else { ?>
+
+            <h2 class="kategori-judul">
+                Semua Produk
+            </h2>
+
+        <?php } ?>
+
+        <p class="kategori-jumlah">
+            <?php echo $jumlahProduk; ?> produk ditemukan
+        </p>
+
+        <!-- Daftar produk -->
+        <?php if ($jumlahProduk > 0) { ?>
+
+            <div class="kategori-grid">
+
+                <?php while ($produk = mysqli_fetch_assoc($queryProduk)) { ?>
+
+                    <?php
+                    $namaFoto = trim($produk['foto']);
+
+                    if ($namaFoto == '') {
+                        $foto = 'https://placehold.co/500x400?text=Campus+Store';
+                    } elseif (preg_match('/^https?:\/\//i', $namaFoto)) {
+                        $foto = $namaFoto;
+                    } else {
+                        $foto = 'uploads/' . basename($namaFoto);
+                    }
+                    ?>
+
+                    <div class="kategori-card">
+
+                        <img
+                            src="<?php echo htmlspecialchars($foto); ?>"
+                            alt="<?php echo htmlspecialchars($produk['nama_produk']); ?>"
+                            onerror="this.onerror=null;this.src='https://placehold.co/500x400?text=Foto+Tidak+Tersedia';"
+                        >
+
+                        <div class="kategori-info">
+
+                            <h3>
+                                <?php echo htmlspecialchars($produk['nama_produk']); ?>
+                            </h3>
+
+                            <p class="kategori-harga">
+                                Rp <?php echo number_format($produk['harga'], 0, ',', '.'); ?>
+                            </p>
+
+                            <p class="kategori-stok">
+                                Stok: <?php echo (int) $produk['stok']; ?>
+                            </p>
+
+                            <a
+                                href="detail_produk.php?id=<?php echo (int) $produk['id_produk']; ?>"
+                                class="kategori-tombol"
+                            >
+                                Lihat Detail
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                <?php } ?>
+
+            </div>
+
+        <?php } else { ?>
+
+            <div class="kategori-kosong">
+                <h3>Belum Ada Produk</h3>
+                <p>
+                    Belum ada produk yang tersedia dalam kategori ini.
+                </p>
+            </div>
+
+        <?php } ?>
+
+    </section>
+
+</main>
 
 </body>
 </html>
+
+<?php
+mysqli_stmt_close($stmtProduk);
+?>
