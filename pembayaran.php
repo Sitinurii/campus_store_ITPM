@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "koneksi.php";
@@ -59,6 +58,9 @@ if (isset($_POST['pilih_pembayaran'])) {
 
     } elseif ($pesanan['status_pembayaran'] == 'dibayar') {
         $pesan = "Pesanan sudah dibayar.";
+
+    } elseif ($pesanan['status'] != 'menunggu') {
+        $pesan = "Metode tidak bisa diubah karena pesanan sudah diproses.";
 
     } else {
 
@@ -307,7 +309,7 @@ $query->close();
         <?php endif; ?>
 
         <?php if (
-            $pesanan['status'] != 'dibatalkan' &&
+            $pesanan['status'] == 'menunggu' &&
             $pesanan['status_pembayaran'] != 'dibayar'
         ): ?>
 
