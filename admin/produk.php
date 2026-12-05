@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "../koneksi.php";
@@ -389,7 +388,7 @@ $result = $stmt->get_result();
                             </a>
 
                             <form
-                                action="produk_hapus.php"
+                                action="hapus_produk.php"
                                 method="POST"
                                 onsubmit="return confirm('Apakah Anda yakin ingin menghapus produk ini?');"
                             >
