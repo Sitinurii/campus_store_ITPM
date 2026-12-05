@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "koneksi.php";
@@ -9,6 +8,39 @@ if (!isset($_SESSION['id_user'])) {
 }
 
 $id_user = $_SESSION['id_user'];
+
+// Proses batalkan pesanan
+if (isset($_POST['batalkan'])) {
+    $id = (int) $_POST['batalkan'];
+    $koneksi->begin_transaction();
+
+    // Ubah status HANYA kalau memenuhi syarat
+    $stmt = $koneksi->prepare(
+        "UPDATE pesanan SET status = 'dibatalkan'
+         WHERE id_pesanan = ? AND id_user = ?
+         AND status = 'menunggu'
+         AND status_pembayaran IN ('belum_dibayar', 'ditolak')"
+    );
+    $stmt->bind_param("ii", $id, $id_user);
+    $stmt->execute();
+
+    // Kalau berhasil dibatalkan, kembalikan stok
+    if ($stmt->affected_rows == 1) {
+        $stok = $koneksi->prepare(
+            "UPDATE produk p
+             JOIN (SELECT id_produk, SUM(jumlah) AS jumlah
+                   FROM detail_pesanan WHERE id_pesanan = ?
+                   GROUP BY id_produk) d ON p.id_produk = d.id_produk
+             SET p.stok = p.stok + d.jumlah"
+        );
+        $stok->bind_param("i", $id);
+        $stok->execute();
+    }
+
+    $koneksi->commit();
+    header("Location: pesanan_saya.php");
+    exit;
+}
 
 $queryPesanan = mysqli_query($koneksi, "
     SELECT *
@@ -292,6 +324,21 @@ if (!$queryPesanan) {
                        class="btn">
                         Upload Bukti Pembayaran
                     </a>
+
+                <?php endif; ?>
+
+                <?php if (
+                    $pesanan['status'] == 'menunggu' &&
+                    in_array($pesanan['status_pembayaran'], ['belum_dibayar', 'ditolak'])
+                ): ?>
+
+                    <form method="post" onsubmit="return confirm('Batalkan pesanan ini?');">
+                        <button type="submit" name="batalkan" class="btn"
+                                style="border:none; cursor:pointer;"
+                                value="<?php echo (int) $pesanan['id_pesanan']; ?>">
+                            Batalkan Pesanan
+                        </button>
+                    </form>
 
                 <?php endif; ?>
 
