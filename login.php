@@ -32,7 +32,7 @@ if (isset($_POST['login'])) {
         $user = $hasil->fetch_assoc();
 
         if (password_verify($password, $user['password'])) {
-
+            session_regenerate_id(true);
             $_SESSION['id_user'] = $user['id_user'];
             $_SESSION['nama'] = $user['nama'];
             $_SESSION['email'] = $user['email'];
