@@ -1,243 +1,254 @@
-
 <?php
 session_start();
 require_once "koneksi.php";
 
-// Mengambil ID produk
-$id_produk = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-
-if ($id_produk <= 0) {
-    header("Location: produk.php");
+// Pastikan pengguna sudah login
+if (!isset($_SESSION['id_user'])) {
+    header("Location: login.php");
     exit;
 }
 
-// Mengambil data produk dari database
-$stmt = $koneksi->prepare("
-    SELECT produk.*, kategori.nama_kategori
-    FROM produk
-    LEFT JOIN kategori
-    ON produk.id_kategori = kategori.id_kategori
-    WHERE produk.id_produk = ?
-");
+$id_user = (int) $_SESSION['id_user'];
 
-$stmt->bind_param("i", $id_produk);
-$stmt->execute();
-
-$result = $stmt->get_result();
-
-if ($result->num_rows == 0) {
-    echo "Produk tidak ditemukan.";
+if (!isset($_GET['id_pesanan'])) {
+    header("Location: index.php");
     exit;
 }
 
-$produk = $result->fetch_assoc();
+$id_pesanan = (int) $_GET['id_pesanan'];
 
-// Menentukan lokasi foto
-$namaFoto = trim($produk['foto'] ?? '');
+// Ambil data pesanan milik pengguna yang sedang login
+$query = $koneksi->prepare(
+    "SELECT * FROM pesanan WHERE id_pesanan = ? AND id_user = ?"
+);
+$query->bind_param("ii", $id_pesanan, $id_user);
+$query->execute();
 
-if (
-    strpos($namaFoto, 'http://') === 0 ||
-    strpos($namaFoto, 'https://') === 0
-) {
-    $foto = $namaFoto;
-} elseif ($namaFoto != '') {
-    if (strpos($namaFoto, 'uploads/') === 0) {
-        $foto = $namaFoto;
+$pesanan = $query->get_result()->fetch_assoc();
+$query->close();
+
+if (!$pesanan) {
+    die("Pesanan tidak ditemukan.");
+}
+
+$pesan = "";
+
+// Daftar metode pembayaran yang diperbolehkan
+$metode_valid = [
+    "COD" => ["Bayar saat barang diterima"],
+    "Transfer Bank" => ["BRI", "BNI", "BCA", "Mandiri"],
+    "E-Wallet" => ["DANA", "OVO", "GoPay"],
+    "QRIS" => ["QRIS"]
+];
+
+// Proses pemilihan metode pembayaran
+if (isset($_POST['pilih_pembayaran'])) {
+
+    $metode = trim($_POST['metode_pembayaran'] ?? '');
+    $detail = trim($_POST['detail_pembayaran'] ?? '');
+
+    if (
+        !isset($metode_valid[$metode]) ||
+        !in_array($detail, $metode_valid[$metode], true)
+    ) {
+        $pesan = "Metode pembayaran tidak valid.";
+
+    } elseif ($pesanan['status'] == 'dibatalkan') {
+        $pesan = "Pesanan sudah dibatalkan.";
+
+    } elseif ($pesanan['status_pembayaran'] == 'dibayar') {
+        $pesan = "Pesanan sudah dibayar.";
+
+    } elseif ($pesanan['status'] != 'menunggu') {
+        $pesan = "Metode tidak bisa diubah karena pesanan sudah diproses.";
+
     } else {
-        $foto = "uploads/" . basename($namaFoto);
+
+        // Simpan metode pembayaran
+        $update = $koneksi->prepare("
+            UPDATE pesanan
+            SET metode_pembayaran = ?,
+                detail_pembayaran = ?,
+                status_pembayaran = 'belum_dibayar',
+                bukti_pembayaran = NULL,
+                tanggal_pembayaran = NULL
+            WHERE id_pesanan = ?
+            AND id_user = ?
+        ");
+
+        $update->bind_param(
+            "ssii",
+            $metode,
+            $detail,
+            $id_pesanan,
+            $id_user
+        );
+
+        if ($update->execute()) {
+
+            $update->close();
+
+            // PERBAIKAN:
+            // Jika pengguna memilih COD, langsung ke detail pesanan.
+            if ($metode === "COD") {
+                header(
+                    "Location: pesanan_saya.php?cod=berhasil&id_pesanan=" .
+                    $id_pesanan
+                );
+                exit;
+            }
+
+            // Metode selain COD tetap menuju halaman pembayaran.
+            header(
+                "Location: pembayaran.php?id_pesanan=" . $id_pesanan
+            );
+            exit;
+
+        } else {
+            $pesan = "Gagal menyimpan metode pembayaran.";
+            $update->close();
+        }
     }
-} else {
-    $foto = "";
 }
 
+// Ambil ulang data pesanan
+$query = $koneksi->prepare(
+    "SELECT * FROM pesanan WHERE id_pesanan = ? AND id_user = ?"
+);
+$query->bind_param("ii", $id_pesanan, $id_user);
+$query->execute();
+
+$pesanan = $query->get_result()->fetch_assoc();
+$query->close();
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>
-        <?php echo htmlspecialchars($produk['nama_produk']); ?> - Campus Store
-    </title>
+    <title>Pembayaran - Campus Store</title>
 
     <style>
         * {
-            margin: 0;
-            padding: 0;
             box-sizing: border-box;
-            font-family: Arial, sans-serif;
         }
 
         body {
-            background: #f7f9f8;
-            color: #263b38;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f7f6;
+            color: #333;
         }
 
         header {
             background: #004741;
-            padding: 18px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
             color: white;
-            font-size: 23px;
-            font-weight: bold;
+            padding: 20px 8%;
         }
 
-        nav {
-            display: flex;
-            gap: 25px;
+        header h2 {
+            margin: 0;
         }
 
-        nav a, .cart-link {
-            color: white;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .detail {
-            max-width: 1100px;
-            margin: 55px auto;
+        .container {
+            max-width: 850px;
+            margin: 35px auto;
             padding: 0 20px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 45px;
-            align-items: center;
         }
 
-        .detail-image {
-            width: 100%;
-            height: 430px;
-            background: #edf2f0;
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
             border-radius: 12px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
         }
 
-        .detail-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .no-image {
-            color: #888;
-            font-size: 15px;
-        }
-
-        .detail-info small {
-            color: #17645c;
-            font-weight: bold;
-            letter-spacing: 2px;
-        }
-
-        .detail-info h1 {
+        h3 {
             color: #004741;
-            font-size: 32px;
-            margin: 15px 0;
+            margin-top: 0;
         }
 
-        .harga {
-            color: #17645c;
+        .total {
             font-size: 25px;
             font-weight: bold;
-            margin-bottom: 20px;
-        }
-
-        .deskripsi {
-            line-height: 1.8;
-            color: #666;
-            margin-bottom: 20px;
-        }
-
-        .informasi {
-            margin-bottom: 12px;
-            font-size: 14px;
-        }
-
-        .jumlah {
-            margin-top: 25px;
-            margin-bottom: 20px;
-        }
-
-        .jumlah label {
-            display: block;
-            margin-bottom: 9px;
-            font-weight: bold;
-        }
-
-        .jumlah input {
-            width: 100px;
-            padding: 11px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-
-        .aksi {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            border: none;
-            padding: 14px 22px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 13px;
-            text-decoration: none;
-            text-align: center;
-        }
-
-        .btn-keranjang {
-            background: white;
             color: #004741;
-            border: 1px solid #004741;
         }
 
-        .btn-beli {
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+
+        button,
+        .btn {
+            display: inline-block;
+            background: #087f70;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            text-decoration: none;
+            margin-top: 15px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: #004741;
+        }
+
+        .info {
+            background: #e8f5f2;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .pesan {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .status {
+            font-weight: bold;
+            color: #087f70;
+        }
+
+        .btn-upload {
+            display: inline-block;
             background: #004741;
             color: white;
-        }
-
-        .btn:hover {
-            opacity: 0.85;
-        }
-
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .kembali {
-            display: inline-block;
-            margin-top: 25px;
-            color: #17645c;
+            padding: 13px 20px;
+            border-radius: 7px;
             text-decoration: none;
+            margin-top: 18px;
         }
 
-        @media (max-width: 750px) {
-            .detail {
-                grid-template-columns: 1fr;
-                margin-top: 30px;
+        .btn-upload:hover {
+            background: #087f70;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin-top: 20px;
             }
 
-            .detail-image {
-                height: 320px;
-            }
-
-            header {
-                flex-wrap: wrap;
-                gap: 15px;
+            .card {
+                padding: 18px;
             }
         }
     </style>
@@ -246,140 +257,220 @@ if (
 <body>
 
 <header>
-
-    <a href="index.php" class="logo" style="text-decoration:none;">
-        CAMPUS STORE
-    </a>
-
-    <nav>
-        <a href="index.php">BERANDA</a>
-        <a href="produk.php">PRODUK</a>
-        <a href="kategori.php">KATEGORI</a>
-    </nav>
-
-    <a href="keranjang.php" class="cart-link">
-        🛒 KERANJANG
-    </a>
-
+    <h2>CAMPUS STORE</h2>
 </header>
 
+<div class="container">
 
-<section class="detail">
+    <!-- RINGKASAN PESANAN -->
+    <div class="card">
 
-    <div class="detail-image">
+        <h3>Ringkasan Pesanan</h3>
 
-        <?php if ($foto != ''): ?>
+        <p>
+            Nomor Pesanan:
+            #<?php echo htmlspecialchars($pesanan['id_pesanan']); ?>
+        </p>
 
-            <img
-                src="<?php echo htmlspecialchars($foto); ?>"
-                alt="<?php echo htmlspecialchars($produk['nama_produk']); ?>"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-            >
+        <p>
+            Nama Penerima:
+            <?php echo htmlspecialchars($pesanan['nama_penerima']); ?>
+        </p>
 
-            <div class="no-image" style="display:none;">
-                Gambar tidak tersedia
+        <p>Total Pembayaran:</p>
+
+        <div class="total">
+            Rp <?php echo number_format($pesanan['total_harga'], 0, ',', '.'); ?>
+        </div>
+
+        <p>
+            Status Pesanan:
+            <?php echo htmlspecialchars($pesanan['status']); ?>
+        </p>
+
+        <p>
+            Status Pembayaran:
+            <span class="status">
+                <?php echo htmlspecialchars($pesanan['status_pembayaran']); ?>
+            </span>
+        </p>
+
+    </div>
+
+    <!-- PILIH METODE PEMBAYARAN -->
+    <div class="card">
+
+        <h3>Pilih Metode Pembayaran</h3>
+
+        <?php if ($pesan != ""): ?>
+            <div class="pesan">
+                <?php echo htmlspecialchars($pesan); ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if (
+            $pesanan['status'] == 'menunggu' &&
+            $pesanan['status_pembayaran'] != 'dibayar'
+        ): ?>
+
+            <form method="POST">
+
+                <label>Metode Pembayaran</label>
+
+                <select name="metode_pembayaran" id="metode" required>
+                    <option value="">-- Pilih Metode --</option>
+                    <option value="COD">COD (Bayar di Tempat)</option>
+                    <option value="Transfer Bank">Transfer Bank</option>
+                    <option value="E-Wallet">E-Wallet</option>
+                    <option value="QRIS">QRIS</option>
+                </select>
+
+                <label>Jenis Pembayaran</label>
+
+                <select name="detail_pembayaran" id="detail" required>
+                    <option value="">-- Pilih Jenis --</option>
+                </select>
+
+                <button type="submit" name="pilih_pembayaran">
+                    Simpan Metode Pembayaran
+                </button>
+
+            </form>
+
+        <?php endif; ?>
+
+        <!-- INFORMASI METODE YANG DIPILIH -->
+        <?php if (!empty($pesanan['metode_pembayaran'])): ?>
+
+            <div class="info">
+
+                <strong>Metode yang Dipilih:</strong>
+                <?php echo htmlspecialchars($pesanan['metode_pembayaran']); ?>
+
+                <br>
+
+                <strong>Detail Pembayaran:</strong>
+                <?php echo htmlspecialchars($pesanan['detail_pembayaran']); ?>
+
+                <?php if ($pesanan['metode_pembayaran'] == 'COD'): ?>
+
+                    <p>
+                        Silakan lakukan pembayaran saat barang diterima.
+                    </p>
+
+                <?php else: ?>
+
+                    <p>
+                        Ini merupakan simulasi pembayaran untuk keperluan
+                        proyek Campus Store. Tidak perlu melakukan transfer
+                        uang sungguhan.
+                    </p>
+
+                <?php endif; ?>
+
             </div>
 
-        <?php else: ?>
+        <?php endif; ?>
 
-            <div class="no-image">
-                Belum ada foto produk
+        <!-- TOMBOL UPLOAD BUKTI PEMBAYARAN -->
+        <?php if (
+            in_array(
+                $pesanan['metode_pembayaran'],
+                ['Transfer Bank', 'E-Wallet', 'QRIS']
+            ) &&
+            in_array(
+                $pesanan['status_pembayaran'],
+                ['belum_dibayar', 'ditolak']
+            ) &&
+            $pesanan['status'] != 'dibatalkan'
+        ): ?>
+
+            <a
+                href="konfirmasi_pembayaran.php?id_pesanan=<?php echo $id_pesanan; ?>"
+                class="btn-upload"
+            >
+                Upload Bukti Pembayaran
+            </a>
+
+        <?php endif; ?>
+
+        <!-- STATUS MENUNGGU VERIFIKASI -->
+        <?php if ($pesanan['status_pembayaran'] == 'menunggu_verifikasi'): ?>
+
+            <div class="info">
+                Bukti pembayaran sudah dikirim dan sedang menunggu
+                verifikasi admin.
+            </div>
+
+        <?php endif; ?>
+
+        <!-- STATUS SUDAH DIBAYAR -->
+        <?php if ($pesanan['status_pembayaran'] == 'dibayar'): ?>
+
+            <div class="info">
+                Pembayaran telah dikonfirmasi oleh admin.
+            </div>
+
+        <?php endif; ?>
+
+        <!-- STATUS DITOLAK -->
+        <?php if ($pesanan['status_pembayaran'] == 'ditolak'): ?>
+
+            <div class="pesan">
+                Bukti pembayaran ditolak. Silakan upload ulang bukti pembayaran.
+            </div>
+
+        <?php endif; ?>
+
+        <!-- PESANAN DIBATALKAN -->
+        <?php if ($pesanan['status'] == 'dibatalkan'): ?>
+
+            <div class="pesan">
+                Pesanan ini sudah dibatalkan.
             </div>
 
         <?php endif; ?>
 
     </div>
 
+    <a href="index.php" class="btn">Kembali ke Beranda</a>
 
-    <div class="detail-info">
+</div>
 
-        <small>OFFICIAL CAMPUS STORE</small>
+<script>
+const metode = document.getElementById("metode");
+const detail = document.getElementById("detail");
 
-        <h1>
-            <?php echo htmlspecialchars($produk['nama_produk']); ?>
-        </h1>
+const pilihan = {
+    "COD": ["Bayar saat barang diterima"],
+    "Transfer Bank": ["BRI", "BNI", "BCA", "Mandiri"],
+    "E-Wallet": ["DANA", "OVO", "GoPay"],
+    "QRIS": ["QRIS"]
+};
 
-        <div class="harga">
-            Rp <?php echo number_format($produk['harga'], 0, ',', '.'); ?>
-        </div>
+if (metode && detail) {
 
-        <p class="deskripsi">
-            <?php echo nl2br(htmlspecialchars($produk['deskripsi'] ?? '')); ?>
-        </p>
+    metode.addEventListener("change", function () {
 
-        <p class="informasi">
-            <strong>Kategori:</strong>
-            <?php echo htmlspecialchars($produk['nama_kategori'] ?? '-'); ?>
-        </p>
+        detail.innerHTML = '<option value="">-- Pilih Jenis --</option>';
 
-        <p class="informasi">
-            <strong>Stok tersedia:</strong>
-            <?php echo (int) $produk['stok']; ?>
-        </p>
+        const daftar = pilihan[this.value] || [];
 
-        <p class="informasi">
-            <strong>Ukuran:</strong>
-            <?php echo htmlspecialchars($produk['ukuran'] ?? 'All Size'); ?>
-        </p>
+        daftar.forEach(function (item) {
 
+            const option = document.createElement("option");
 
-        <form action="keranjang.php" method="POST">
+            option.value = item;
+            option.textContent = item;
 
-            <input
-                type="hidden"
-                name="id_produk"
-                value="<?php echo $produk['id_produk']; ?>"
-            >
+            detail.appendChild(option);
 
-            <div class="jumlah">
+        });
 
-                <label>Jumlah Produk</label>
+    });
 
-                <input
-                    type="number"
-                    name="jumlah"
-                    value="1"
-                    min="1"
-                    max="<?php echo (int) $produk['stok']; ?>"
-                    required
-                >
-
-            </div>
-
-
-            <div class="aksi">
-
-                <button
-                    type="submit"
-                    name="aksi"
-                    value="tambah"
-                    class="btn btn-keranjang"
-                    <?php echo ((int) $produk['stok'] <= 0) ? 'disabled' : ''; ?>
-                >
-                    + KERANJANG
-                </button>
-
-                <button
-                    type="submit"
-                    name="aksi"
-                    value="beli"
-                    class="btn btn-beli"
-                    <?php echo ((int) $produk['stok'] <= 0) ? 'disabled' : ''; ?>
-                >
-                    BELI SEKARANG
-                </button>
-
-            </div>
-
-        </form>
-
-        <a href="produk.php" class="kembali">
-            &larr; Kembali ke Produk
-        </a>
-
-    </div>
-
-</section>
+}
+</script>
 
 </body>
 </html>
