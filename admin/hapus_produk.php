@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 require_once "../koneksi.php";
@@ -41,6 +40,25 @@ $data = $result->fetch_assoc();
 $namaFoto = $data['foto'];
 
 $stmt->close();
+
+// Produk yang sudah pernah dipesan tidak boleh dihapus (riwayat pesanan)
+$stmtPesanan = $koneksi->prepare(
+    "SELECT COUNT(*) AS jumlah FROM detail_pesanan WHERE id_produk = ?"
+);
+$stmtPesanan->bind_param("i", $id_produk);
+$stmtPesanan->execute();
+
+if ($stmtPesanan->get_result()->fetch_assoc()['jumlah'] > 0) {
+    header("Location: produk.php?pesan=gagal_hapus");
+    exit;
+}
+
+// Keluarkan produk dari keranjang pembeli sebelum dihapus
+$stmtKeranjang = $koneksi->prepare(
+    "DELETE FROM keranjang WHERE id_produk = ?"
+);
+$stmtKeranjang->bind_param("i", $id_produk);
+$stmtKeranjang->execute();
 
 // Hapus data produk dari database
 $stmtHapus = $koneksi->prepare(
@@ -89,4 +107,4 @@ if ($stmtHapus->execute()) {
 }
 
 $stmtHapus->close();
-?>
+?
