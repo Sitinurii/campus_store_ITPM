@@ -3,12 +3,13 @@
 session_start();
 require_once "koneksi.php";
 
+// Pastikan pengguna sudah login
 if (!isset($_SESSION['id_user'])) {
     header("Location: login.php");
     exit;
 }
 
-$id_user = $_SESSION['id_user'];
+$id_user = (int) $_SESSION['id_user'];
 
 if (!isset($_GET['id_pesanan'])) {
     header("Location: index.php");
@@ -17,15 +18,15 @@ if (!isset($_GET['id_pesanan'])) {
 
 $id_pesanan = (int) $_GET['id_pesanan'];
 
-// Mengambil data pesanan
+// Ambil data pesanan milik pengguna yang sedang login
 $query = $koneksi->prepare(
     "SELECT * FROM pesanan WHERE id_pesanan = ? AND id_user = ?"
 );
 $query->bind_param("ii", $id_pesanan, $id_user);
 $query->execute();
 
-$hasil = $query->get_result();
-$pesanan = $hasil->fetch_assoc();
+$pesanan = $query->get_result()->fetch_assoc();
+$query->close();
 
 if (!$pesanan) {
     die("Pesanan tidak ditemukan.");
@@ -33,22 +34,23 @@ if (!$pesanan) {
 
 $pesan = "";
 
+// Daftar metode pembayaran yang diperbolehkan
+$metode_valid = [
+    "COD" => ["Bayar saat barang diterima"],
+    "Transfer Bank" => ["BRI", "BNI", "BCA", "Mandiri"],
+    "E-Wallet" => ["DANA", "OVO", "GoPay"],
+    "QRIS" => ["QRIS"]
+];
+
 // Proses pemilihan metode pembayaran
 if (isset($_POST['pilih_pembayaran'])) {
 
-    $metode = $_POST['metode_pembayaran'] ?? '';
-    $detail = $_POST['detail_pembayaran'] ?? '';
-
-    $metode_valid = [
-        "COD" => ["Bayar saat barang diterima"],
-        "Transfer Bank" => ["BRI", "BNI", "BCA", "Mandiri"],
-        "E-Wallet" => ["DANA", "OVO", "GoPay"],
-        "QRIS" => ["QRIS"]
-    ];
+    $metode = trim($_POST['metode_pembayaran'] ?? '');
+    $detail = trim($_POST['detail_pembayaran'] ?? '');
 
     if (
         !isset($metode_valid[$metode]) ||
-        !in_array($detail, $metode_valid[$metode])
+        !in_array($detail, $metode_valid[$metode], true)
     ) {
         $pesan = "Metode pembayaran tidak valid.";
 
@@ -60,15 +62,17 @@ if (isset($_POST['pilih_pembayaran'])) {
 
     } else {
 
-        $update = $koneksi->prepare(
-            "UPDATE pesanan
-             SET metode_pembayaran = ?,
-                 detail_pembayaran = ?,
-                 status_pembayaran = 'belum_dibayar',
-                 bukti_pembayaran = NULL,
-                 tanggal_pembayaran = NULL
-             WHERE id_pesanan = ? AND id_user = ?"
-        );
+        // Simpan metode pembayaran
+        $update = $koneksi->prepare("
+            UPDATE pesanan
+            SET metode_pembayaran = ?,
+                detail_pembayaran = ?,
+                status_pembayaran = 'belum_dibayar',
+                bukti_pembayaran = NULL,
+                tanggal_pembayaran = NULL
+            WHERE id_pesanan = ?
+            AND id_user = ?
+        ");
 
         $update->bind_param(
             "ssii",
@@ -79,15 +83,33 @@ if (isset($_POST['pilih_pembayaran'])) {
         );
 
         if ($update->execute()) {
-            header("Location: pembayaran.php?id_pesanan=" . $id_pesanan);
+
+            $update->close();
+
+            // PERBAIKAN:
+            // Jika pengguna memilih COD, langsung ke detail pesanan.
+            if ($metode === "COD") {
+                header(
+                    "Location: pesanan_saya.php?cod=berhasil&id_pesanan=" .
+                    $id_pesanan
+                );
+                exit;
+            }
+
+            // Metode selain COD tetap menuju halaman pembayaran.
+            header(
+                "Location: pembayaran.php?id_pesanan=" . $id_pesanan
+            );
             exit;
+
         } else {
             $pesan = "Gagal menyimpan metode pembayaran.";
+            $update->close();
         }
     }
 }
 
-// Mengambil ulang data pesanan setelah proses
+// Ambil ulang data pesanan
 $query = $koneksi->prepare(
     "SELECT * FROM pesanan WHERE id_pesanan = ? AND id_user = ?"
 );
@@ -95,14 +117,16 @@ $query->bind_param("ii", $id_pesanan, $id_user);
 $query->execute();
 
 $pesanan = $query->get_result()->fetch_assoc();
-
+$query->close();
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Pembayaran - Campus Store</title>
 
     <style>
@@ -165,7 +189,8 @@ $pesanan = $query->get_result()->fetch_assoc();
             border-radius: 7px;
         }
 
-        button, .btn {
+        button,
+        .btn {
             display: inline-block;
             background: #087f70;
             color: white;
@@ -177,7 +202,8 @@ $pesanan = $query->get_result()->fetch_assoc();
             margin-top: 15px;
         }
 
-        button:hover, .btn:hover {
+        button:hover,
+        .btn:hover {
             background: #004741;
         }
 
@@ -213,6 +239,16 @@ $pesanan = $query->get_result()->fetch_assoc();
         .btn-upload:hover {
             background: #087f70;
         }
+
+        @media (max-width: 600px) {
+            .container {
+                margin-top: 20px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
     </style>
 </head>
 
@@ -226,11 +262,12 @@ $pesanan = $query->get_result()->fetch_assoc();
 
     <!-- RINGKASAN PESANAN -->
     <div class="card">
+
         <h3>Ringkasan Pesanan</h3>
 
         <p>
             Nomor Pesanan:
-            #<?php echo $pesanan['id_pesanan']; ?>
+            #<?php echo htmlspecialchars($pesanan['id_pesanan']); ?>
         </p>
 
         <p>
@@ -255,6 +292,7 @@ $pesanan = $query->get_result()->fetch_assoc();
                 <?php echo htmlspecialchars($pesanan['status_pembayaran']); ?>
             </span>
         </p>
+
     </div>
 
     <!-- PILIH METODE PEMBAYARAN -->
@@ -300,7 +338,7 @@ $pesanan = $query->get_result()->fetch_assoc();
         <?php endif; ?>
 
         <!-- INFORMASI METODE YANG DIPILIH -->
-        <?php if ($pesanan['metode_pembayaran'] != NULL): ?>
+        <?php if (!empty($pesanan['metode_pembayaran'])): ?>
 
             <div class="info">
 
@@ -334,8 +372,14 @@ $pesanan = $query->get_result()->fetch_assoc();
 
         <!-- TOMBOL UPLOAD BUKTI PEMBAYARAN -->
         <?php if (
-            in_array($pesanan['metode_pembayaran'], ['Transfer Bank', 'E-Wallet', 'QRIS']) &&
-            in_array($pesanan['status_pembayaran'], ['belum_dibayar', 'ditolak']) &&
+            in_array(
+                $pesanan['metode_pembayaran'],
+                ['Transfer Bank', 'E-Wallet', 'QRIS']
+            ) &&
+            in_array(
+                $pesanan['status_pembayaran'],
+                ['belum_dibayar', 'ditolak']
+            ) &&
             $pesanan['status'] != 'dibatalkan'
         ): ?>
 

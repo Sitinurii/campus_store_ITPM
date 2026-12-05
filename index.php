@@ -317,41 +317,21 @@ $queryProduk = mysqli_query($koneksi, "
 
     <nav>
 
-       
-<nav>
+        <a href="index.php">BERANDA</a>
 
-    <a href="index.php">BERANDA</a>
+        <a href="produk.php">PRODUK</a>
 
-    <a href="produk.php">PRODUK</a>
+        <a href="kategori.php">KATEGORI</a>
 
-    <a href="kategori.php">KATEGORI</a>
-
-    <a href="tentang.php">TENTANG</a>
-
-    <?php if (isset($_SESSION['id_user'])): ?>
-
-        <a href="profil.php">PROFIL SAYA</a>
-
-        <a href="keranjang.php">KERANJANG</a>
-
-        <a href="pesanan_saya.php">PESANAN SAYA</a>
-
-        <a href="logout.php">LOGOUT</a>
-
-    <?php else: ?>
-
-        <a href="login.php">LOGIN</a>
-
-    <?php endif; ?>
-
-</nav>
-
+        <a href="tentang.php">TENTANG</a>
 
         <?php if (isset($_SESSION['id_user'])): ?>
 
             <a href="profil.php">PROFIL SAYA</a>
 
             <a href="keranjang.php">KERANJANG</a>
+
+            <a href="pesanan_saya.php">PESANAN SAYA</a>
 
             <a href="logout.php">LOGOUT</a>
 
