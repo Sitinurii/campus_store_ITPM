@@ -2,9 +2,9 @@
 
 $host     = "localhost";
 $user     = "root";
-$password = "";
+$password = "root";
 $database = "campus_store";
-$port     = 3306;
+$port     = 8889;
 
 $koneksi = new mysqli(
     $host,
